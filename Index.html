@@ -997,3 +997,450 @@
   <!-- HISTORY -->
 
   <section id="history" class="hidden">
+
+    <div class="panel">
+      <h2>Recent analyses</h2>
+      <p class="muted">Stored locally in this browser.</p>
+
+      <button class="secondary" onclick="clearHistory()">
+        Clear history
+      </button>
+
+      <div id="historyList" style="margin-top:15px"></div>
+    </div>
+
+  </section>
+
+</main>
+
+<footer>
+  SCAMSENTRY AI · DIGITAL FRAUD AWARENESS · STAY SAFE ONLINE
+</footer>
+
+<script>
+
+const scenarios = [
+  {
+    name:'Bank KYC scam',
+    message:'URGENT! Your bank account will be suspended today. Complete your KYC immediately. Share your OTP to avoid account closure.'
+  },
+  {
+    name:'Digital arrest',
+    message:'This is an urgent notice from the police department. Your identity is linked to a criminal investigation. Do not disconnect this call or contact anyone.'
+  },
+  {
+    name:'Fake courier',
+    message:'Your parcel delivery has failed. Pay a small redelivery fee using this link immediately or your parcel will be returned.'
+  },
+  {
+    name:'Fake job offer',
+    message:'Congratulations! You are selected for a high-paying remote job. Pay a registration fee today to secure your position.'
+  },
+  {
+    name:'Investment fraud',
+    message:'Invest today and double your money in seven days. Guaranteed returns. Limited slots. Transfer funds immediately.'
+  }
+];
+
+function showPage(page, button) {
+  ['analyzer','simulator','history'].forEach(function(id) {
+    const section = document.getElementById(id);
+    section.classList.toggle('hidden', id !== page);
+
+    if (id === page) {
+      section.classList.remove('page-enter');
+      void section.offsetWidth;
+      section.classList.add('page-enter');
+    }
+  });
+
+  document.querySelectorAll('.tab').forEach(function(tab) {
+    tab.classList.remove('active');
+  });
+
+  button.classList.add('active');
+
+  if (page === 'history') renderHistory();
+}
+
+function renderSamples() {
+  const container = document.getElementById('samples');
+
+  scenarios.forEach(function(item,index) {
+    const button = document.createElement('button');
+    button.className = 'sample-btn';
+    button.textContent = item.name;
+    button.onclick = function() {
+      document.getElementById('userMessage').value =
+        item.message;
+
+      showPage('analyzer',
+        document.querySelectorAll('.tab')[0]);
+
+      document.getElementById('userMessage').scrollIntoView({
+        behavior:'smooth'
+      });
+    };
+    container.appendChild(button);
+  });
+}
+
+function analyzeMessage() {
+  const input = document.getElementById('userMessage')
+    .value.trim();
+
+  const button = document.getElementById('analyzeBtn');
+  const notice = document.getElementById('notice');
+
+  if (input.length < 5) {
+    notice.textContent = 'Please enter a message to analyze.';
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'ANALYZING WITH GEMINI...';
+  notice.textContent = 'Examining the message for suspicious patterns...';
+
+  document.getElementById('results').style.display = 'none';
+
+  google.script.run
+    .withSuccessHandler(function(data) {
+      displayResults(data,input);
+
+      button.disabled = false;
+      button.textContent = 'ANALYZE MESSAGE →';
+      notice.textContent = 'Analysis completed successfully.';
+    })
+    .withFailureHandler(function(error) {
+      button.disabled = false;
+      button.textContent = 'ANALYZE MESSAGE →';
+      notice.textContent = error.message ||
+        'Something went wrong. Please try again.';
+    })
+    .analyzeScam(input);
+}
+
+
+function previewImage() {
+  const file = document.getElementById('imageInput').files[0];
+  const preview = document.getElementById('imagePreview');
+  const notice = document.getElementById('notice');
+
+  if (!file) return;
+
+  const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+
+  if (!allowed.includes(file.type)) {
+    notice.textContent = 'Please select a JPG, PNG or WEBP image.';
+    document.getElementById('imageInput').value = '';
+    preview.style.display = 'none';
+    return;
+  }
+
+  if (file.size > 4 * 1024 * 1024) {
+    notice.textContent = 'Image is too large. Please choose an image under 4 MB.';
+    document.getElementById('imageInput').value = '';
+    preview.style.display = 'none';
+    return;
+  }
+
+  if (preview.dataset.objectUrl) {
+    URL.revokeObjectURL(preview.dataset.objectUrl);
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  preview.dataset.objectUrl = objectUrl;
+  preview.src = objectUrl;
+  preview.style.display = 'block';
+  notice.textContent = 'Image selected. Ready to scan.';
+}
+
+function scanImage() {
+  const file = document.getElementById('imageInput').files[0];
+  const button = document.getElementById('imageScanBtn');
+  const notice = document.getElementById('notice');
+
+  if (!file) {
+    notice.textContent = 'Please upload a screenshot first.';
+    return;
+  }
+
+  if (file.size > 4 * 1024 * 1024) {
+    notice.textContent = 'Image is too large. Please choose an image under 4 MB.';
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'SCANNING IMAGE...';
+  notice.textContent = 'Gemini is reading the screenshot and checking for scam signs...';
+
+  const reader = new FileReader();
+
+  reader.onload = function(event) {
+    const base64Image = event.target.result.split(',')[1];
+
+    google.script.run
+      .withSuccessHandler(function(data) {
+        button.disabled = false;
+        button.textContent = 'SCAN IMAGE →';
+
+        if (!data || data.error) {
+          notice.textContent = data && data.error
+            ? data.error
+            : 'Image analysis failed. Please try again.';
+          return;
+        }
+
+        displayResults(data, 'Screenshot: ' + file.name);
+        notice.textContent = 'Image analysis completed.';
+      })
+      .withFailureHandler(function(error) {
+        button.disabled = false;
+        button.textContent = 'SCAN IMAGE →';
+        notice.textContent = error.message || 'Something went wrong.';
+      })
+      .analyzeImage(base64Image, file.type);
+  };
+
+  reader.onerror = function() {
+    button.disabled = false;
+    button.textContent = 'SCAN IMAGE →';
+    notice.textContent = 'Could not read this image. Please try again.';
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function speakResults() {
+  if (!('speechSynthesis' in window)) {
+    document.getElementById('notice').textContent =
+      'Read-aloud is not supported in this browser.';
+    return;
+  }
+
+  const text = [
+    document.getElementById('verdict').textContent,
+    'Risk score: ' + document.getElementById('score').textContent + ' out of 100.',
+    document.getElementById('explanation').textContent,
+    'Warning signs: ' + document.getElementById('flags').innerText,
+    'Recommended actions: ' + document.getElementById('actions').innerText
+  ].join('. ');
+
+  window.speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = 'en-IN';
+  speech.rate = 0.9;
+  window.speechSynthesis.speak(speech);
+}
+
+function displayResults(data,input) {
+  const results = document.getElementById('results');
+  results.style.display = 'block';
+
+  document.getElementById('score').textContent =
+    data.risk_score;
+
+  document.getElementById('riskBadge').textContent =
+    data.risk_level.toUpperCase() + ' RISK';
+
+  document.getElementById('riskBadge').className =
+    'risk-badge ' +
+    (data.risk_score >= 60 ? 'high' :
+     data.risk_score >= 30 ? 'medium' : 'low');
+
+  document.getElementById('verdict').textContent =
+    data.verdict;
+
+  document.getElementById('category').textContent =
+    'Category: ' + data.scam_category;
+
+  document.getElementById('explanation').textContent =
+    data.explanation;
+
+  const fill = document.getElementById('fill');
+  fill.style.width = '0%';
+
+  setTimeout(function() {
+    fill.style.width = data.risk_score + '%';
+  },100);
+
+  fill.style.background =
+    data.risk_score >= 60 ? '#E03131' :
+    data.risk_score >= 30 ? '#f5bd3d' : '#70dfa0';
+
+  fillList('flags',data.red_flags);
+  fillList('actions',data.recommended_actions);
+
+  saveHistory(input,data);
+
+  results.scrollIntoView({behavior:'smooth'});
+}
+
+function fillList(id,items) {
+  const list = document.getElementById(id);
+  list.replaceChildren();
+
+  items.forEach(function(item) {
+    const li = document.createElement('li');
+    li.textContent = item;
+    list.appendChild(li);
+  });
+}
+
+function getHistory() {
+  try {
+    return JSON.parse(
+      localStorage.getItem('scamsentry_history') || '[]'
+    );
+  } catch(e) {
+    return [];
+  }
+}
+
+function saveHistory(message,data) {
+  const history = getHistory();
+
+  history.unshift({
+    message:message,
+    score:data.risk_score,
+    level:data.risk_level,
+    verdict:data.verdict,
+    date:new Date().toLocaleString()
+  });
+
+  localStorage.setItem(
+    'scamsentry_history',
+    JSON.stringify(history.slice(0,20))
+  );
+}
+
+function renderHistory() {
+  const container = document.getElementById('historyList');
+  container.replaceChildren();
+
+  const history = getHistory();
+
+  if (!history.length) {
+    container.textContent = 'No analyses yet.';
+    return;
+  }
+
+  history.forEach(function(item) {
+    const div = document.createElement('div');
+    div.className = 'history-item';
+
+    const title = document.createElement('strong');
+    title.textContent = item.level + ' risk · ' +
+      item.score + '/100';
+
+    const details = document.createElement('p');
+    details.className = 'muted';
+    details.textContent = item.message.substring(0,100);
+
+    const date = document.createElement('small');
+    date.className = 'muted';
+    date.textContent = item.date;
+
+    div.append(title,details,date);
+    container.appendChild(div);
+  });
+}
+
+function clearHistory() {
+  if (confirm('Clear all saved analysis history?')) {
+    localStorage.removeItem('scamsentry_history');
+    renderHistory();
+  }
+}
+
+
+// CURSOR-REACTIVE BACKGROUND AND CARD EFFECTS
+(function initInteractiveEffects() {
+  const finePointer = window.matchMedia &&
+    window.matchMedia('(pointer:fine)').matches;
+
+  if (finePointer) {
+    let framePending = false;
+
+    document.addEventListener('pointermove', function(event) {
+      if (framePending) return;
+      framePending = true;
+
+      requestAnimationFrame(function() {
+        document.documentElement.style.setProperty('--mx', event.clientX + 'px');
+        document.documentElement.style.setProperty('--my', event.clientY + 'px');
+
+        const hero = document.querySelector('.hero');
+        if (hero) {
+          const dx = (event.clientX / window.innerWidth - 0.5) * 9;
+          const dy = (event.clientY / window.innerHeight - 0.5) * 7;
+          hero.style.setProperty('--hero-x', dx + 'px');
+          hero.style.setProperty('--hero-y', dy + 'px');
+        }
+
+        framePending = false;
+      });
+    }, { passive:true });
+
+    document.querySelectorAll('.panel').forEach(function(panel) {
+      panel.addEventListener('pointermove', function(event) {
+        const rect = panel.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+
+        panel.style.setProperty('--card-x', x + 'px');
+        panel.style.setProperty('--card-y', y + 'px');
+
+        // Very subtle tilt so the page feels responsive, not wobbly.
+        if (panel.classList.contains('tilt-off')) return;
+
+        const rotateY = ((x / rect.width) - 0.5) * 2.2;
+        const rotateX = ((y / rect.height) - 0.5) * -2.2;
+
+        panel.style.transform =
+          'perspective(900px) rotateX(' + rotateX + 'deg) rotateY(' +
+          rotateY + 'deg) translateY(-2px)';
+      });
+
+      panel.addEventListener('pointerleave', function() {
+        panel.style.transform = '';
+      });
+    });
+  }
+
+  // Header gains a subtle shadow after scrolling.
+  const header = document.querySelector('header');
+
+  window.addEventListener('scroll', function() {
+    if (header) {
+      header.classList.toggle('scrolled', window.scrollY > 12);
+    }
+  }, { passive:true });
+})();
+
+
+
+// Subtle parallax on the hero scanner for desktop pointers.
+(function() {
+  if (!window.matchMedia || !window.matchMedia('(pointer:fine)').matches) return;
+  const visual = document.querySelector('.hero-visual');
+  if (!visual) return;
+  visual.addEventListener('pointermove', function(event) {
+    const rect = visual.getBoundingClientRect();
+    const dx = (event.clientX - rect.left - rect.width / 2) / rect.width;
+    const dy = (event.clientY - rect.top - rect.height / 2) / rect.height;
+    const core = visual.querySelector('.scanner-core');
+    if (core) core.style.transform = 'translate(' + (dx * 9) + 'px,' + (dy * 9) + 'px)';
+  });
+  visual.addEventListener('pointerleave', function() {
+    const core = visual.querySelector('.scanner-core');
+    if (core) core.style.transform = '';
+  });
+})();
+
+renderSamples();
+
+</script>
+</body>
+</html>
