@@ -1,0 +1,999 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ScamSentry AI</title>
+
+  <style>
+    :root {
+      --bg:#080808;
+      --panel:#141414;
+      --panel2:#202020;
+      --border:#3a3030;
+      --yellow:#D4AF37;
+      --white:#FAFAFA;
+      --muted:#B8B8B8;
+      --green:#D4AF37;
+      --red:#E03131;
+    }
+
+    * { box-sizing:border-box; }
+
+    body {
+      margin:0;
+      background:var(--bg);
+      color:var(--white);
+      font-family:Inter,Arial,sans-serif;
+    }
+
+    header {
+      height:76px;
+      padding:0 7%;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid var(--border);
+      position:sticky;
+      top:0;
+      background:rgba(8,8,8,.97);
+      z-index:5;
+    }
+
+    .brand {
+      color:var(--yellow);
+      font-size:21px;
+      font-weight:900;
+      letter-spacing:1.5px;
+    }
+
+    .status {
+      color:var(--green);
+      font-size:12px;
+    }
+
+    .layout {
+      width:min(1100px,90%);
+      margin:45px auto;
+    }
+
+    .hero { margin-bottom:32px; }
+
+    .eyebrow {
+      color:var(--yellow);
+      letter-spacing:2px;
+      font-size:12px;
+      font-weight:800;
+    }
+
+    h1 {
+      font-size:clamp(34px,5vw,52px);
+      margin:14px 0;
+      letter-spacing:-1.5px;
+    }
+
+    .muted {
+      color:var(--muted);
+      line-height:1.7;
+    }
+
+    .tabs {
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin:25px 0;
+    }
+
+    .tab {
+      background:transparent;
+      color:var(--muted);
+      border:1px solid var(--border);
+      padding:11px 17px;
+      border-radius:9px;
+      cursor:pointer;
+    }
+
+    .tab.active {
+      background:var(--yellow);
+      color:#101a2b;
+      border-color:var(--yellow);
+      font-weight:800;
+    }
+
+    .panel {
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:25px;
+      margin-bottom:20px;
+    }
+
+    label {
+      display:block;
+      font-weight:700;
+      margin-bottom:13px;
+    }
+
+    textarea {
+      width:100%;
+      min-height:180px;
+      resize:vertical;
+      background:#0b1424;
+      border:1px solid var(--border);
+      color:white;
+      border-radius:10px;
+      padding:17px;
+      font-size:15px;
+      line-height:1.6;
+      outline:none;
+      font-family:inherit;
+    }
+
+    textarea:focus { border-color:var(--yellow); }
+
+    button {
+      font-family:inherit;
+      cursor:pointer;
+      transition:.2s;
+    }
+
+    button:disabled {
+      opacity:.5;
+      cursor:wait;
+    }
+
+    .primary {
+      width:100%;
+      background:var(--yellow);
+      color:#101a2b;
+      border:0;
+      padding:16px;
+      border-radius:9px;
+      font-weight:900;
+      margin-top:19px;
+    }
+
+    .primary:hover { filter:brightness(1.08); }
+
+    .secondary {
+      background:var(--panel2);
+      border:1px solid var(--border);
+      color:white;
+      padding:11px 15px;
+      border-radius:9px;
+    }
+
+    .sample-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(155px,1fr));
+      gap:10px;
+      margin-top:16px;
+    }
+
+    .sample-btn {
+      background:var(--panel2);
+      color:#d9e1ec;
+      border:1px solid var(--border);
+      padding:13px;
+      border-radius:9px;
+      text-align:left;
+    }
+
+    .sample-btn:hover {
+      border-color:var(--yellow);
+    }
+
+    #notice {
+      margin-top:17px;
+      font-size:14px;
+      color:var(--yellow);
+      line-height:1.6;
+      white-space:pre-wrap;
+    }
+
+    #results { display:none; }
+
+    .result-top {
+      display:grid;
+      grid-template-columns:200px 1fr;
+      gap:25px;
+      align-items:center;
+    }
+
+    .score-wrap {
+      width:165px;
+      height:165px;
+      border-radius:50%;
+      border:9px solid var(--border);
+      display:grid;
+      place-content:center;
+      text-align:center;
+      margin:auto;
+      position:relative;
+    }
+
+    .score-wrap:before {
+      content:'';
+      position:absolute;
+      inset:-9px;
+      border-radius:50%;
+      border:9px solid var(--yellow);
+      border-left-color:transparent;
+      transform:rotate(35deg);
+    }
+
+    .score {
+      font-size:43px;
+      font-weight:900;
+      color:var(--yellow);
+    }
+
+    .score-caption {
+      font-size:11px;
+      color:var(--muted);
+    }
+
+    .risk-badge {
+      display:inline-block;
+      padding:8px 13px;
+      border-radius:20px;
+      font-size:12px;
+      font-weight:900;
+    }
+
+    .low { background:#292010;color:#F0D98A; }
+    .medium { background:#6B5010;color:#FFFFFF; }
+    .high { background:#641919;color:#FFFFFF; }
+
+    .bar {
+      height:9px;
+      border-radius:20px;
+      background:#303030;
+      overflow:hidden;
+      margin-top:18px;
+    }
+
+    #fill {
+      width:0;
+      height:100%;
+      background:var(--yellow);
+      transition:width 1s;
+    }
+
+    .result-grid {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+    }
+
+    h3 { margin-top:0; }
+
+    li {
+      color:#D8D8D8;
+      margin:12px 0;
+      line-height:1.6;
+    }
+
+    .history-item {
+      padding:14px;
+      border-bottom:1px solid var(--border);
+      cursor:pointer;
+    }
+
+    .history-item:hover { background:var(--panel2); }
+
+    .hidden { display:none !important; }
+
+    .disclaimer {
+      color:#AFAFAF;
+      font-size:12px;
+      line-height:1.7;
+      margin-top:22px;
+    }
+
+    footer {
+      border-top:1px solid var(--border);
+      padding:25px 7%;
+      color:var(--muted);
+      font-size:12px;
+      text-align:center;
+    }
+
+    @media(max-width:650px) {
+      header { padding:0 5%; }
+      .layout { margin:30px auto; }
+      .panel { padding:18px; }
+      .result-top { grid-template-columns:1fr; }
+      .result-grid { grid-template-columns:1fr; }
+    }
+  
+    /* PREMIUM INTERACTION LAYER */
+    body {
+      min-height:100vh;
+      overflow-x:hidden;
+      background:
+        radial-gradient(700px circle at var(--mx,50%) var(--my,20%), rgba(212,175,55,.095), transparent 48%),
+        radial-gradient(900px circle at 90% 85%, rgba(214,40,40,.10), transparent 50%),
+        var(--bg);
+      background-attachment:fixed;
+    }
+
+    body::after {
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      opacity:.13;
+      background-image:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size:44px 44px;
+      mask-image:linear-gradient(to bottom, black, transparent 85%);
+    }
+
+    header, main, footer {
+      position:relative;
+      z-index:1;
+    }
+
+    header {
+      backdrop-filter:blur(18px);
+      -webkit-backdrop-filter:blur(18px);
+      transition:box-shadow .3s ease, background .3s ease;
+    }
+
+    header.scrolled {
+      box-shadow:0 12px 35px rgba(0,0,0,.22);
+      background:rgba(8,8,8,.9);
+    }
+
+    .brand {
+      text-shadow:0 0 24px rgba(212,175,55,.22);
+      transition:letter-spacing .3s ease, text-shadow .3s ease;
+    }
+
+    .brand:hover {
+      letter-spacing:2.5px;
+      text-shadow:0 0 28px rgba(212,175,55,.55);
+    }
+
+    .hero {
+      position:relative;
+      transform:translate3d(var(--hero-x,0px),var(--hero-y,0px),0);
+      transition:transform .18s ease-out;
+    }
+
+    .hero h1 {
+      line-height:1.08;
+      background:linear-gradient(100deg,#fff 5%,#D4AF37 55%,#fff 95%);
+      background-size:220% auto;
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+      animation:titleShimmer 8s linear infinite;
+    }
+
+    @keyframes titleShimmer {
+      to { background-position:220% center; }
+    }
+
+    .panel {
+      position:relative;
+      overflow:hidden;
+      transform-style:preserve-3d;
+      transition:
+        transform .22s ease,
+        border-color .25s ease,
+        box-shadow .25s ease,
+        background .25s ease;
+      box-shadow:0 12px 35px rgba(0,0,0,.12);
+    }
+
+    .panel::before {
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      opacity:0;
+      background:radial-gradient(
+        380px circle at var(--card-x,50%) var(--card-y,50%),
+        rgba(212,175,55,.105),
+        transparent 65%
+      );
+      transition:opacity .25s ease;
+    }
+
+    .panel:hover {
+      border-color:rgba(212,175,55,.48);
+      box-shadow:0 18px 45px rgba(0,0,0,.24), 0 0 25px rgba(212,175,55,.045);
+    }
+
+    .panel:hover::before { opacity:1; }
+
+    .panel > * {
+      position:relative;
+      z-index:1;
+    }
+
+    button {
+      position:relative;
+      overflow:hidden;
+      transform:translate3d(0,0,0);
+      transition:
+        transform .18s ease,
+        box-shadow .2s ease,
+        border-color .2s ease,
+        filter .2s ease;
+    }
+
+    button:not(:disabled):hover {
+      transform:translateY(-3px);
+      box-shadow:0 9px 22px rgba(0,0,0,.2);
+    }
+
+    button:not(:disabled):active {
+      transform:translateY(-1px) scale(.985);
+    }
+
+    .primary {
+      background-image:linear-gradient(105deg,#f5bd3d 0%,#ffd979 45%,#f5bd3d 90%);
+      background-size:200% auto;
+      transition:background-position .4s ease, transform .18s ease, box-shadow .2s ease;
+    }
+
+    .primary:hover {
+      background-position:right center;
+      box-shadow:0 10px 28px rgba(212,175,55,.19);
+    }
+
+    .tab.active {
+      box-shadow:0 6px 22px rgba(212,175,55,.16);
+    }
+
+    .sample-btn {
+      min-height:62px;
+      transition:transform .22s ease, border-color .22s ease, background .22s ease;
+    }
+
+    .sample-btn:hover {
+      transform:translateY(-5px) scale(1.015);
+      background:#292020;
+      box-shadow:0 12px 25px rgba(0,0,0,.2);
+    }
+
+    textarea, input[type="file"] {
+      transition:border-color .2s ease, box-shadow .2s ease;
+    }
+
+    textarea:focus, input[type="file"]:focus {
+      border-color:var(--yellow);
+      box-shadow:0 0 0 4px rgba(212,175,55,.09);
+    }
+
+    #imagePreview {
+      animation:previewIn .35s ease both;
+      border:1px solid var(--border);
+      background:#0b1424;
+    }
+
+    @keyframes previewIn {
+      from { opacity:0; transform:translateY(10px) scale(.985); }
+      to { opacity:1; transform:translateY(0) scale(1); }
+    }
+
+    #results {
+      animation:resultsIn .5s cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    @keyframes resultsIn {
+      from { opacity:0; transform:translateY(22px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+
+    .score-wrap {
+      filter:drop-shadow(0 0 18px rgba(212,175,55,.10));
+      transition:filter .3s ease, transform .3s ease;
+    }
+
+    .score-wrap:hover {
+      filter:drop-shadow(0 0 25px rgba(212,175,55,.24));
+      transform:scale(1.035);
+    }
+
+    .risk-badge {
+      animation:badgePop .45s cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    @keyframes badgePop {
+      from { opacity:0; transform:scale(.8); }
+      to { opacity:1; transform:scale(1); }
+    }
+
+    .bar {
+      box-shadow:inset 0 2px 5px rgba(0,0,0,.22);
+    }
+
+    #fill {
+      border-radius:20px;
+      box-shadow:0 0 16px currentColor;
+    }
+
+    .history-item {
+      border-radius:10px;
+      transition:background .2s ease, transform .2s ease, padding .2s ease;
+    }
+
+    .history-item:hover {
+      transform:translateX(5px);
+      padding-left:19px;
+    }
+
+    .page-enter {
+      animation:pageEnter .32s ease both;
+    }
+
+    @keyframes pageEnter {
+      from { opacity:.55; transform:translateY(8px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+
+    .status {
+      text-shadow:0 0 14px rgba(212,175,55,.25);
+    }
+
+    @media (pointer:fine) {
+      body { cursor:default; }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      *, *::before, *::after {
+        animation-duration:.01ms !important;
+        animation-iteration-count:1 !important;
+        scroll-behavior:auto !important;
+        transition-duration:.01ms !important;
+      }
+    }
+
+    @media(max-width:650px) {
+      body { background-attachment:scroll; }
+      .hero { transform:none !important; }
+      .panel:hover { transform:none; }
+    }
+
+
+
+    /* SCAMSENTRY FUTURISTIC DESIGN LAYER */
+    :root {
+      --cyan:#D4AF37;
+      --violet:#D62828;
+      --glass:rgba(20,20,20,.82);
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse at 78% 12%, rgba(214,40,40,.12), transparent 32%),
+        radial-gradient(ellipse at 8% 38%, rgba(212,175,55,.10), transparent 34%),
+        radial-gradient(700px circle at var(--mx,50%) var(--my,20%), rgba(212,175,55,.11), transparent 48%),
+        #080808;
+      background-attachment:fixed;
+    }
+
+    body::before {
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      opacity:.34;
+      background-image:radial-gradient(rgba(212,175,55,.55) .7px, transparent .7px);
+      background-size:34px 34px;
+      mask-image:linear-gradient(to bottom,black,transparent 82%);
+    }
+
+    header {
+      background:rgba(8,8,8,.86);
+      border-bottom:1px solid rgba(212,175,55,.18);
+      backdrop-filter:blur(22px);
+      -webkit-backdrop-filter:blur(22px);
+    }
+
+    .brand { display:flex; align-items:center; gap:11px; }
+    .brand::before {
+      content:"✦";
+      display:grid;
+      place-items:center;
+      width:30px;height:30px;
+      color:#080808;
+      border-radius:9px;
+      background:linear-gradient(145deg,var(--yellow),#fff0a9);
+      box-shadow:0 0 25px rgba(212,175,55,.34);
+      font-size:17px;
+    }
+
+    .status {
+      padding:9px 13px;
+      border:1px solid rgba(212,175,55,.24);
+      border-radius:30px;
+      background:rgba(212,175,55,.07);
+      letter-spacing:1px;
+    }
+
+    .hero {
+      display:grid;
+      grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr);
+      align-items:center;
+      gap:28px;
+      min-height:310px;
+      padding:32px 0 20px;
+    }
+
+    .hero-copy { position:relative; z-index:2; }
+    .hero .eyebrow { color:var(--cyan); }
+    .hero h1 {
+      max-width:650px;
+      font-size:clamp(42px,6vw,68px);
+      line-height:1.02;
+      letter-spacing:-2.8px;
+      margin:18px 0;
+      background:linear-gradient(100deg,#fff 0%,#FFFFFF 38%,var(--yellow) 75%,#fff 100%);
+      background-size:220% auto;
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+      animation:heroShine 8s linear infinite;
+    }
+    @keyframes heroShine { to { background-position:220% center; } }
+    .hero .muted { max-width:550px; font-size:16px; }
+
+    .hero-visual {
+      position:relative;
+      min-height:290px;
+      display:grid;
+      place-items:center;
+      isolation:isolate;
+    }
+    .hero-visual::before,.hero-visual::after {
+      content:"";position:absolute;border-radius:50%;pointer-events:none;
+    }
+    .hero-visual::before {
+      width:245px;height:245px;
+      border:1px solid rgba(212,175,55,.24);
+      box-shadow:0 0 55px rgba(214,40,40,.08),inset 0 0 45px rgba(214,40,40,.06);
+      animation:orbitPulse 5s ease-in-out infinite;
+    }
+    .hero-visual::after {
+      width:300px;height:300px;
+      border:1px dashed rgba(212,175,55,.25);
+      animation:spinRing 32s linear infinite;
+    }
+    @keyframes spinRing { to { transform:rotate(360deg); } }
+    @keyframes orbitPulse { 50% { transform:scale(1.06); opacity:.55; } }
+
+    .scanner-core {
+      position:relative;
+      width:164px;height:164px;
+      display:grid;place-items:center;
+      border-radius:50%;
+      background:radial-gradient(circle at 36% 28%,#292929 0%,#181818 36%,#101010 72%);
+      border:1px solid rgba(212,175,55,.58);
+      box-shadow:0 0 28px rgba(212,175,55,.24),0 0 85px rgba(88,217,255,.12),inset 0 0 35px rgba(88,217,255,.15);
+      animation:coreFloat 5s ease-in-out infinite;
+    }
+    .scanner-core::before {
+      content:"";position:absolute;inset:13px;border-radius:50%;
+      border:1px solid rgba(212,175,55,.48);
+      box-shadow:inset 0 0 24px rgba(88,217,255,.12);
+    }
+    .scanner-core::after {
+      content:"";position:absolute;left:12%;right:12%;height:2px;top:50%;
+      background:linear-gradient(90deg,transparent,var(--cyan),#fff,transparent);
+      box-shadow:0 0 14px var(--cyan);
+      animation:scanBeam 3s ease-in-out infinite;
+    }
+    @keyframes scanBeam { 0%,100% { transform:translateY(-48px);opacity:.35; } 50% { transform:translateY(48px);opacity:1; } }
+    @keyframes coreFloat { 50% { transform:translateY(-9px); } }
+    .core-icon { font-size:54px;filter:drop-shadow(0 0 18px rgba(212,175,55,.65)); }
+    .orbit-dot {
+      position:absolute;width:9px;height:9px;border-radius:50%;
+      background:var(--yellow);box-shadow:0 0 16px var(--yellow);
+      top:48px;right:calc(50% - 128px);
+      animation:dotBlink 2s ease-in-out infinite;
+    }
+    @keyframes dotBlink { 50% { opacity:.3;transform:scale(.65); } }
+    .visual-label {
+      position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+      color:#D0D0D0;font-size:10px;letter-spacing:3px;white-space:nowrap;
+    }
+    .floating-chip {
+      position:absolute;padding:9px 12px;border-radius:10px;
+      border:1px solid rgba(212,175,55,.24);
+      background:rgba(12,12,12,.88);backdrop-filter:blur(12px);
+      color:#FFFFFF;font-size:11px;letter-spacing:.5px;
+      box-shadow:0 12px 30px rgba(0,0,0,.22);
+      animation:chipFloat 5s ease-in-out infinite;
+    }
+    .floating-chip.one { top:28px;left:0; }
+    .floating-chip.two { bottom:42px;right:-2px;animation-delay:-2.2s; }
+    @keyframes chipFloat { 50% { transform:translateY(-8px); } }
+
+    .quick-stats {
+      display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+      margin:4px 0 26px;
+    }
+    .stat-card {
+      padding:15px 17px;border:1px solid rgba(212,175,55,.18);
+      border-radius:13px;background:linear-gradient(135deg,rgba(30,30,30,.82),rgba(12,12,12,.8));
+      display:flex;align-items:center;gap:12px;min-height:68px;
+      transition:transform .22s,border-color .22s,box-shadow .22s;
+    }
+    .stat-card:hover { transform:translateY(-4px);border-color:rgba(212,175,55,.48);box-shadow:0 12px 30px rgba(0,0,0,.2); }
+    .stat-icon { width:35px;height:35px;display:grid;place-items:center;border-radius:10px;background:rgba(214,40,40,.10);color:var(--cyan);font-size:17px; }
+    .stat-title { font-size:11px;color:var(--muted);letter-spacing:.7px; }
+    .stat-value { font-size:13px;font-weight:800;margin-top:4px; }
+
+    .tabs { padding:6px;border:1px solid rgba(212,175,55,.18);background:rgba(12,12,12,.8);border-radius:14px;width:max-content;max-width:100%; }
+    .tab { border:1px solid transparent;border-radius:10px;padding:12px 19px; }
+    .tab.active { background:linear-gradient(135deg,var(--yellow),#F8E7A1);box-shadow:0 5px 22px rgba(212,175,55,.18); }
+
+    .panel {
+      background:linear-gradient(145deg,rgba(28,20,20,.94),rgba(12,12,12,.96));
+      border:1px solid rgba(212,175,55,.20);
+      border-radius:18px;
+      box-shadow:0 18px 50px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.025);
+    }
+    .panel:hover { border-color:rgba(212,175,55,.38);box-shadow:0 22px 55px rgba(0,0,0,.25),0 0 28px rgba(88,217,255,.045); }
+
+    textarea {
+      background:rgba(5,5,5,.92);
+      border-color:rgba(212,175,55,.25);
+      transition:border-color .2s,box-shadow .2s;
+    }
+    textarea:focus { border-color:var(--cyan);box-shadow:0 0 0 4px rgba(214,40,40,.08); }
+    .primary {
+      background:linear-gradient(100deg,#f5bd3d,#ffe49b,#f5bd3d);
+      background-size:200% 100%;
+      box-shadow:0 8px 25px rgba(212,175,55,.12);
+      transition:background-position .4s,transform .2s,box-shadow .2s;
+    }
+    .primary:hover { background-position:100% 0;box-shadow:0 12px 32px rgba(212,175,55,.23); }
+    .secondary { border-color:rgba(212,175,55,.25);background:rgba(32,24,18,.88); }
+
+    .eyebrow { color:var(--cyan); }
+    .score-wrap { box-shadow:0 0 35px rgba(212,175,55,.08); }
+    .score-wrap:before { filter:drop-shadow(0 0 8px rgba(212,175,55,.5)); }
+    .bar { background:#292929; }
+
+    @media(max-width:720px) {
+      .hero { grid-template-columns:1fr;gap:0;padding-top:24px; }
+      .hero-visual { min-height:245px; }
+      .hero-visual::before { width:205px;height:205px; }
+      .hero-visual::after { width:255px;height:255px; }
+      .scanner-core { width:140px;height:140px; }
+      .quick-stats { grid-template-columns:1fr;gap:8px; }
+      .stat-card { min-height:58px; }
+      .tabs { width:100%; }
+      .tab { flex:1;padding:11px 8px;font-size:12px; }
+      .floating-chip.one { left:2%; }
+      .floating-chip.two { right:2%; }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      .scanner-core,.hero-visual::after,.hero-visual::before,.floating-chip,.scanner-core::after { animation:none !important; }
+    }
+
+
+    /* WHITE / RED / GOLD / BLACK BRAND PALETTE */
+    :root {
+      --bg:#080808;
+      --panel:#141414;
+      --panel2:#202020;
+      --border:#3A3030;
+      --yellow:#D4AF37;
+      --white:#FAFAFA;
+      --muted:#B8B8B8;
+      --green:#D4AF37;
+      --red:#E03131;
+      --cyan:#D4AF37;
+      --violet:#D62828;
+    }
+    .low { background:#252015 !important; color:#E8D28A !important; }
+    .medium { background:#6B5010 !important; color:#FFFFFF !important; }
+    .high { background:#641919 !important; color:#FFFFFF !important; }
+    .status { color:#D4AF37 !important; }
+    .hero .eyebrow, .eyebrow { color:#D4AF37; }
+    .floating-chip { border-color:rgba(212,175,55,.3); color:#F5F5F5; }
+    .stat-icon { color:#D4AF37; background:rgba(212,175,55,.10); }
+    .panel:hover { border-color:rgba(214,40,40,.48); }
+    .sample-btn:hover { border-color:#D4AF37; background:#241818; }
+    textarea:focus, input[type="file"]:focus { border-color:#D4AF37; box-shadow:0 0 0 4px rgba(212,175,55,.10); }
+    .scanner-core { border-color:rgba(212,175,55,.6); box-shadow:0 0 28px rgba(212,175,55,.2),0 0 85px rgba(214,40,40,.12),inset 0 0 35px rgba(212,175,55,.12); }
+    .scanner-core::before { border-color:rgba(212,175,55,.45); }
+    .scanner-core::after { background:linear-gradient(90deg,transparent,#D62828,#fff,transparent); box-shadow:0 0 14px #D62828; }
+    .hero-visual::before { border-color:rgba(212,175,55,.26); box-shadow:0 0 55px rgba(212,175,55,.08),inset 0 0 45px rgba(212,175,55,.06); }
+    .hero-visual::after { border-color:rgba(214,40,40,.3); }
+    .primary { color:#090909; background-image:linear-gradient(105deg,#B88A16 0%,#F5E2A0 45%,#D4AF37 90%); }
+    .primary:hover { box-shadow:0 10px 28px rgba(212,175,55,.22); }
+    .tab.active { color:#090909; }
+    .risk-badge.high { background:#8F1717 !important; }
+    .risk-badge.medium { background:#75580D !important; }
+    .risk-badge.low { background:#282316 !important; }
+
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">SCAMSENTRY AI</div>
+  <div class="status" id="connectionStatus">● READY</div>
+</header>
+
+<main class="layout">
+
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">✦ YOUR DIGITAL SAFETY PARTNER</div>
+      <h1>Think before you <span style="color:var(--yellow)">click.</span></h1>
+      <p class="muted">
+        Suspicious message? Let AI identify warning signs
+        before you lose money or personal information.
+      </p>
+    </div>
+
+    <div class="hero-visual" aria-label="Animated AI security scanner illustration">
+      <div class="floating-chip one">◈ AI THREAT DETECTION</div>
+      <div class="scanner-core"><div class="core-icon">⌁</div></div>
+      <div class="orbit-dot"></div>
+      <div class="floating-chip two">● SYSTEM PROTECTED</div>
+      <div class="visual-label">SCANNING THE DIGITAL WORLD</div>
+    </div>
+  </section>
+
+  <section class="quick-stats" aria-label="ScamSentry features">
+    <div class="stat-card"><div class="stat-icon">⌕</div><div><div class="stat-title">AI ANALYSIS</div><div class="stat-value">Smart threat detection</div></div></div>
+    <div class="stat-card"><div class="stat-icon">▣</div><div><div class="stat-title">IMAGE SCANNING</div><div class="stat-value">Messages & screenshots</div></div></div>
+    <div class="stat-card"><div class="stat-icon">◉</div><div><div class="stat-title">SAFETY FIRST</div><div class="stat-value">Clear next-step guidance</div></div></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab active" onclick="showPage('analyzer',this)">
+      Analyzer
+    </button>
+    <button class="tab" onclick="showPage('simulator',this)">
+      Scam simulator
+    </button>
+    <button class="tab" onclick="showPage('history',this)">
+      History
+    </button>
+  </nav>
+
+  <!-- ANALYZER -->
+
+  <section id="analyzer">
+
+    <div class="panel">
+      <label for="userMessage">
+        Paste your suspicious message
+      </label>
+
+      <textarea id="userMessage"
+        maxlength="10000"
+        placeholder="Paste an SMS, WhatsApp message, email or suspicious text here..."></textarea>
+
+      <p class="muted" style="font-size:12px">
+        Your message is sent to Gemini for analysis.
+      </p>
+
+      <button class="primary" id="analyzeBtn"
+        onclick="analyzeMessage()">
+        ANALYZE MESSAGE →
+      </button>
+
+      <div id="notice" role="status"></div>
+    </div>
+
+    <div class="panel">
+      <div class="eyebrow">IMAGE SCAM DETECTION</div>
+      <h2>📸 Scan a screenshot</h2>
+      <p class="muted">
+        Upload a screenshot of a suspicious SMS, WhatsApp message,
+        email or website. On a phone, you can also take a photo.
+      </p>
+
+      <input
+        type="file"
+        id="imageInput"
+        accept="image/png,image/jpeg,image/webp"
+        capture="environment"
+        style="width:100%;padding:15px;background:#0b1424;
+        border:1px solid var(--border);border-radius:9px;color:white;"
+        onchange="previewImage()"
+      >
+
+      <img id="imagePreview" alt="Selected screenshot preview"
+        style="display:none;width:100%;max-height:300px;
+        object-fit:contain;margin-top:15px;border-radius:10px;">
+
+      <button class="primary" id="imageScanBtn" onclick="scanImage()">
+        SCAN IMAGE →
+      </button>
+
+      <p class="muted" style="font-size:12px">
+        JPG, PNG or WEBP · Maximum 4 MB. The image is sent to Gemini for analysis.
+        Avoid screenshots containing OTPs, passwords or full bank/card details.
+      </p>
+    </div>
+
+
+    <section id="results">
+
+      <div class="panel">
+        <div class="eyebrow">AI THREAT ASSESSMENT</div>
+
+        <div class="result-top">
+          <div class="score-wrap">
+            <div>
+              <div class="score" id="score">0</div>
+              <div class="score-caption">RISK SCORE / 100</div>
+            </div>
+          </div>
+
+          <div>
+            <span id="riskBadge" class="risk-badge"></span>
+            <h2 id="verdict"></h2>
+            <p class="muted" id="category"></p>
+            <p class="muted" id="explanation"></p>
+          </div>
+        </div>
+
+        <div class="bar">
+          <div id="fill"></div>
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <div class="panel">
+          <h3>⚠ Red flags detected</h3>
+          <ul id="flags"></ul>
+        </div>
+
+        <div class="panel">
+          <h3>✓ Recommended actions</h3>
+          <ul id="actions"></ul>
+        </div>
+      </div>
+
+      <button class="secondary" onclick="speakResults()">
+        🔊 Read results aloud
+      </button>
+
+      <p class="disclaimer">
+        This is an AI-generated assessment, not proof of fraud.
+        Independently verify important communications.
+      </p>
+
+    </section>
+
+  </section>
+
+  <!-- SIMULATOR -->
+
+  <section id="simulator" class="hidden">
+
+    <div class="panel">
+      <div class="eyebrow">LEARN TO SPOT THE TRAP</div>
+      <h2>Scam simulator</h2>
+      <p class="muted">
+        Choose a scenario and send it to the AI analyzer.
+      </p>
+
+      <div class="sample-grid" id="samples"></div>
+    </div>
+
+  </section>
+
+  <!-- HISTORY -->
+
+  <section id="history" class="hidden">
